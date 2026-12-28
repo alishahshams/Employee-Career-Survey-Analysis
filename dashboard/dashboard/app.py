@@ -9,22 +9,24 @@ st.markdown("""
 <style>
   .block-container { padding-top: 1.4rem; }
   div[data-testid="stMetric"] {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-top: 4px solid #2563eb;
-    border-radius: 10px;
-    padding: 14px 16px;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-top: 4px solid #2563eb !important;
+    border-radius: 10px !important;
+    padding: 14px 16px !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
   }
   div[data-testid="stMetricLabel"],
-  div[data-testid="stMetricLabel"] p {
-    color: #475569 !important;
-    font-weight: 600;
+  div[data-testid="stMetricLabel"] * {
+    color: #334155 !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
   }
   div[data-testid="stMetricValue"],
-  div[data-testid="stMetricValue"] div {
+  div[data-testid="stMetricValue"] * {
     color: #0f172a !important;
-    font-weight: 700;
+    font-weight: 700 !important;
+    opacity: 1 !important;
   }
 </style>
 """, unsafe_allow_html=True)
