@@ -16,6 +16,16 @@ st.markdown("""
     padding: 14px 16px;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   }
+  div[data-testid="stMetricLabel"],
+  div[data-testid="stMetricLabel"] p {
+    color: #475569 !important;
+    font-weight: 600;
+  }
+  div[data-testid="stMetricValue"],
+  div[data-testid="stMetricValue"] div {
+    color: #0f172a !important;
+    font-weight: 700;
+  }
 </style>
 """, unsafe_allow_html=True)
 
