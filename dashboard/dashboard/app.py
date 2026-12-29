@@ -1,265 +1,100 @@
 from pathlib import Path
+
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-st.set_page_config(
-    page_title="Employee Career Survey Analysis",
-    page_icon="📊",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+st.set_page_config(page_title="Employee Career Survey Analysis", page_icon="📊",
+                   layout="wide", initial_sidebar_state="expanded")
 
 # ---------- GLOBAL STYLES & ANIMATIONS ----------
 st.markdown("""
 <style>
-  @keyframes gradientShift {
-    0%   { background-position: 0% 50%; }
-    50%  { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-  }
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(16px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes pulseDot {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50%      { transform: scale(1.35); opacity: 0.6; }
-  }
+@keyframes flow { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+@keyframes fadeUp { from { opacity:0; transform:translateY(24px); } }
+@keyframes fade { from { opacity:0; } }
+@keyframes slide { from { opacity:0; transform:translateX(-30px); } }
+@keyframes pulseDot { 50% { transform:scale(1.5); opacity:.5; } }
+@keyframes float { to { transform:translate(-60px,40px) scale(1.25); } }
+@keyframes sweep { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
+@keyframes roll { from { transform:translateY(0); } }
+@keyframes grow { from { transform:scaleY(0); } }
+@keyframes draw { from { stroke-dasharray:3000; stroke-dashoffset:3000; } to { stroke-dasharray:3000; stroke-dashoffset:0; } }
+@keyframes glow { 50% { box-shadow:0 0 0 7px rgba(37,99,235,.14), 0 8px 20px rgba(37,99,235,.35); } }
 
-  /* Clean Light Canvas (Mobile + PC Safe) */
-  .stApp {
-    background: linear-gradient(180deg, #f1f5f9 0%, #f8fafc 45%, #eef2ff 100%) !important;
-    color: #0f172a !important;
-  }
-  .block-container {
-    padding-top: 1.2rem !important;
-    padding-bottom: 2.5rem !important;
-    max-width: 1380px !important;
-  }
+.stApp { background:linear-gradient(120deg,#f1f5f9,#e0edff,#f8fafc,#e6fbff) !important; background-size:300% 300% !important;
+  animation:flow 18s ease infinite; color:#0f172a !important; }
+.block-container { padding-top:3.5rem !important; padding-bottom:2.5rem !important; max-width:1380px !important; }
 
-  /* Sidebar Styling */
-  section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%) !important;
-    border-right: 1px solid rgba(148, 163, 184, 0.15) !important;
-  }
-  section[data-testid="stSidebar"] * {
-    color: #f8fafc !important;
-  }
-  section[data-testid="stSidebar"] .stMultiSelect span[data-baseweb="tag"] {
-    background: linear-gradient(135deg, #2563eb, #0ea5e9) !important;
-    color: #ffffff !important;
-    border-radius: 6px !important;
-    border: none !important;
-  }
-  section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
-    background: #1e293b !important;
-    border: 1px solid #334155 !important;
-    border-radius: 8px !important;
-  }
+section[data-testid="stSidebar"] { background:linear-gradient(180deg,#0f172a,#1e293b,#172554) !important; }
+section[data-testid="stSidebar"] * { color:#f8fafc !important; }
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { animation:slide .8s ease backwards; }
+section[data-testid="stSidebar"] span[data-baseweb="tag"] { background:linear-gradient(135deg,#2563eb,#0ea5e9) !important; border-radius:6px !important; transition:transform .2s; }
+section[data-testid="stSidebar"] span[data-baseweb="tag"]:hover { transform:scale(1.08); }
+section[data-testid="stSidebar"] div[data-baseweb="select"] > div { background:#1e293b !important; border:1px solid #334155 !important; }
+.sidebar-badge { background:rgba(59,130,246,.18); border:1px solid rgba(96,165,250,.35); border-radius:10px; padding:10px 12px; font-size:.82rem; margin-top:12px; }
 
-  /* Hero Banner */
-  .hero-banner {
-    background: linear-gradient(-45deg, #0f172a, #1e3a8a, #2563eb, #0ea5e9);
-    background-size: 300% 300%;
-    animation: gradientShift 10s ease infinite, fadeUp 0.6s ease both;
-    padding: 28px 32px;
-    border-radius: 18px;
-    color: #ffffff !important;
-    box-shadow: 0 14px 32px rgba(37, 99, 235, 0.22);
-    margin-bottom: 20px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-  }
-  .hero-title {
-    font-size: 2rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin: 0;
-    color: #ffffff !important;
-    line-height: 1.2;
-  }
-  .hero-sub {
-    font-size: 0.96rem;
-    color: #dbeafe !important;
-    margin-top: 6px;
-    font-weight: 400;
-  }
-  .live-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    backdrop-filter: blur(8px);
-    padding: 7px 14px;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #ffffff !important;
-  }
-  .live-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #34d399;
-    animation: pulseDot 1.8s infinite;
-    display: inline-block;
-  }
+.hero-banner { position:relative; overflow:hidden; background:linear-gradient(-45deg,#0f172a,#1e3a8a,#2563eb,#0ea5e9); background-size:300% 300%;
+  animation:flow 8s ease infinite, fadeUp .7s ease backwards; padding:40px 34px; border-radius:20px; margin-bottom:20px;
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; box-shadow:0 14px 32px rgba(37,99,235,.25); }
+.hero-banner::before, .hero-banner::after { content:""; position:absolute; border-radius:50%; background:rgba(255,255,255,.12); animation:float 8s ease-in-out infinite alternate; }
+.hero-banner::before { width:240px; height:240px; right:-40px; top:-110px; }
+.hero-banner::after { width:140px; height:140px; left:45%; bottom:-90px; animation-delay:-4s; }
+.hero-banner > div { position:relative; z-index:1; animation:slide .9s ease backwards; }
+.hero-title { font-size:2.1rem; font-weight:800; margin:0; color:#fff !important; line-height:1.2; }
+.hero-sub { color:#dbeafe !important; margin-top:6px; }
+.live-pill { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3);
+  padding:7px 14px; border-radius:999px; font-size:.8rem; font-weight:600; color:#fff !important; }
+.live-dot { width:8px; height:8px; border-radius:50%; background:#34d399; animation:pulseDot 1.4s infinite; }
 
-  /* Animated KPI Cards */
-  .kpi-card {
-    background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 14px !important;
-    padding: 18px 18px 16px 18px !important;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-    animation: fadeUp 0.6s ease both;
-    margin-bottom: 8px;
-  }
-  .kpi-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 12px 26px rgba(37, 99, 235, 0.14) !important;
-    border-color: #93c5fd !important;
-  }
-  .kpi-stripe {
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 4px;
-  }
-  .kpi-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #475569 !important;
-    margin-bottom: 6px;
-  }
-  .kpi-value {
-    font-size: 1.85rem;
-    font-weight: 800;
-    color: #0f172a !important;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-  }
-  .kpi-sub {
-    font-size: 0.76rem;
-    color: #64748b !important;
-    margin-top: 6px;
-  }
+.kpi-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; position:relative; overflow:hidden;
+  box-shadow:0 4px 14px rgba(15,23,42,.06); transition:transform .25s, box-shadow .25s; animation:fadeUp .7s ease backwards; margin-bottom:8px; }
+.kpi-card::after { content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,rgba(37,99,235,.14) 50%,transparent 65%); animation:sweep 3.5s ease-in-out infinite; }
+.kpi-card:hover { transform:translateY(-7px) scale(1.02); box-shadow:0 16px 30px rgba(37,99,235,.2); }
+.kpi-stripe { position:absolute; top:0; left:0; right:0; height:4px; }
+.kpi-label { font-size:.72rem; font-weight:700; text-transform:uppercase; color:#475569 !important; margin-bottom:6px; }
+.kpi-value { display:flex; height:1.3em; line-height:1.3em; overflow:hidden; font-size:1.85rem; font-weight:800; color:#0f172a !important; font-variant-numeric:tabular-nums; }
+.kpi-value i { font-style:normal; display:flex; flex-direction:column; transform:translateY(calc(var(--n) * -1.3em)); animation:roll 1.6s cubic-bezier(.16,1,.3,1) backwards; }
+.kpi-value b { display:block; height:1.3em; color:#0f172a !important; }
+.kpi-sub { font-size:.76rem; color:#64748b !important; margin-top:6px; }
 
-  /* Pill-Style Animated Tabs */
-  div[data-testid="stTabs"] button[role="tab"] {
-    background: #ffffff !important;
-    color: #334155 !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 999px !important;
-    padding: 8px 18px !important;
-    margin-right: 6px !important;
-    font-weight: 600 !important;
-    font-size: 0.85rem !important;
-    transition: all 0.22s ease !important;
-  }
-  div[data-testid="stTabs"] button[role="tab"]:hover {
-    border-color: #2563eb !important;
-    color: #1d4ed8 !important;
-    transform: translateY(-1px);
-  }
-  div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
-    background: linear-gradient(135deg, #2563eb, #0ea5e9) !important;
-    color: #ffffff !important;
-    border-color: transparent !important;
-    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.28) !important;
-  }
-  div[data-testid="stTabs"] div[role="tablist"] {
-    gap: 4px;
-    border-bottom: none !important;
-    padding-bottom: 8px;
-    flex-wrap: wrap;
-  }
-  div[data-baseweb="tab-highlight"] {
-    display: none !important;
-  }
+div[data-testid="stTabs"] div[role="tablist"] { gap:8px; flex-wrap:wrap; padding:6px 0 12px; border:none !important; }
+div[data-testid="stTabs"] button[role="tab"] { background:#fff !important; color:#334155 !important; border:1px solid #e2e8f0 !important;
+  border-radius:999px !important; padding:8px 18px !important; font-weight:600 !important; transition:all .25s ease !important; }
+div[data-testid="stTabs"] button[role="tab"]:hover { border-color:#2563eb !important; transform:translateY(-3px); }
+div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { background:linear-gradient(135deg,#2563eb,#0ea5e9) !important; border-color:transparent !important; animation:glow 2s infinite; }
+div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] * { color:#fff !important; }
+div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] { display:none !important; }
+div[role="tabpanel"] { animation:fadeUp .6s ease backwards; }
 
-  /* Insight Callout Box */
-  .insight-box {
-    background: linear-gradient(90deg, #eff6ff 0%, #f0f9ff 100%);
-    border-left: 4px solid #2563eb;
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin: 8px 0 14px 0;
-    color: #1e3a8a !important;
-    font-size: 0.9rem;
-    font-weight: 500;
-    animation: fadeUp 0.45s ease both;
-  }
+.insight-box { background:#eff6ff; border-left:4px solid #2563eb; border-radius:10px; padding:12px 16px; margin:8px 0 14px;
+  color:#1e3a8a !important; font-weight:500; animation:slide .8s ease .2s backwards; }
+div[data-testid="stPlotlyChart"] { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:10px; box-sizing:border-box; overflow:hidden;
+  box-shadow:0 4px 14px rgba(15,23,42,.05); transition:transform .25s, box-shadow .25s; animation:fadeUp .8s ease backwards; }
+div[data-testid="stPlotlyChart"]:hover { transform:translateY(-5px); box-shadow:0 16px 32px rgba(37,99,235,.16); }
+.barlayer .point path { transform-box:fill-box; transform-origin:bottom; animation:grow 1.3s cubic-bezier(.16,1,.3,1) backwards; }
+.scatterlayer path.js-line { animation:draw 2s ease backwards; }
+.scatterlayer .points, .heatmaplayer, .annotation { animation:fade 1.8s ease backwards; }
+.pielayer .slice { animation:fade .9s ease backwards; }
+.pielayer .slice:nth-child(2) { animation-delay:.3s; }
+.pielayer .slice:nth-child(3) { animation-delay:.6s; }
+div[data-testid="stDataFrame"] { animation:fadeUp .9s ease .2s backwards; }
+div[data-testid="stDownloadButton"] button { background:linear-gradient(135deg,#2563eb,#0ea5e9) !important; border:none !important; transition:transform .2s; animation:glow 2.2s infinite; }
+div[data-testid="stDownloadButton"] button * { color:#fff !important; font-weight:600; }
+div[data-testid="stDownloadButton"] button:hover { transform:translateY(-3px) scale(1.03); }
 
-  /* Plotly Chart Card */
-  div[data-testid="stPlotlyChart"] {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 10px;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-    animation: fadeUp 0.55s ease both;
-  }
-  div[data-testid="stPlotlyChart"]:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-  }
-
-  /* Download Button */
-  div[data-testid="stDownloadButton"] button {
-    background: linear-gradient(135deg, #2563eb, #0ea5e9) !important;
-    color: #ffffff !important;
-    border: none !important;
-    border-radius: 8px !important;
-    font-weight: 600 !important;
-    padding: 0.5rem 1.2rem !important;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
-  }
-
-  /* Sidebar Summary Pill */
-  .sidebar-badge {
-    background: rgba(59, 130, 246, 0.18);
-    border: 1px solid rgba(96, 165, 250, 0.35);
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 0.82rem;
-    margin-top: 12px;
-    color: #e0f2fe !important;
-  }
-
-  /* Mobile Responsive Tweaks */
-  @media (max-width: 768px) {
-    .hero-banner { padding: 20px; }
-    .hero-title { font-size: 1.45rem; }
-    .kpi-value { font-size: 1.55rem; }
-    div[data-testid="stTabs"] button[role="tab"] {
-      padding: 6px 12px !important;
-      font-size: 0.78rem !important;
-      margin-bottom: 4px !important;
-    }
-  }
-
-  /* Accessibility */
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation: none !important;
-      transition: none !important;
-    }
-  }
+@media (max-width:768px) {
+  .hero-banner { padding:22px 20px; } .hero-title { font-size:1.45rem; } .kpi-value { font-size:1.55rem; }
+  div[data-testid="stTabs"] button[role="tab"] { padding:6px 12px !important; font-size:.78rem !important; }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
 """, unsafe_allow_html=True)
 
 DATA_PATH = Path("data/processed/cleaned_employee_survey.csv")
+SALARY_COLORS = {"low": "#ef4444", "medium": "#f59e0b", "high": "#10b981"}
+
 
 @st.cache_data
 def load_data() -> pd.DataFrame:
@@ -267,15 +102,13 @@ def load_data() -> pd.DataFrame:
     df.columns = df.columns.str.strip()
     return df
 
+
 def style_fig(fig, height=390):
     fig.update_layout(
-        template="plotly_white",
-        height=height,
-        margin=dict(l=20, r=20, t=54, b=24),
+        template="plotly_white", height=height, margin=dict(l=20, r=20, t=54, b=24),
         font=dict(family="Segoe UI, Roboto, sans-serif", color="#1e293b", size=12),
         title=dict(font=dict(size=15, color="#0f172a"), x=0.01),
-        paper_bgcolor="#ffffff",
-        plot_bgcolor="#ffffff",
+        paper_bgcolor="#ffffff", plot_bgcolor="#ffffff",
         hoverlabel=dict(bgcolor="#0f172a", font_color="#ffffff", bordercolor="#2563eb"),
         transition=dict(duration=500, easing="cubic-in-out"),
     )
@@ -283,15 +116,28 @@ def style_fig(fig, height=390):
     fig.update_yaxes(gridcolor="#f1f5f9", linecolor="#e2e8f0")
     return fig
 
-def kpi_card(label: str, value: str, sub: str, gradient: str, delay: float) -> str:
-    return f"""
-    <div class="kpi-card" style="animation-delay:{delay}s;">
-      <div class="kpi-stripe" style="background:{gradient};"></div>
-      <div class="kpi-label">{label}</div>
-      <div class="kpi-value">{value}</div>
-      <div class="kpi-sub">{sub}</div>
-    </div>
-    """
+
+def show(column, fig, height=390):
+    column.plotly_chart(style_fig(fig, height), use_container_width=True, theme=None)
+
+
+def rolling(value: str) -> str:
+    """Odometer-style digits that roll up to the value (pure CSS)."""
+    digits = "".join(f"<b>{d}</b>" for d in range(10))
+    return "".join(f'<i style="--n:{c}">{digits}</i>' if c.isdigit() else f"<span>{c}</span>" for c in value)
+
+
+def kpi_card(label, value, sub, gradient, delay) -> str:
+    # One line, so Markdown never treats indented HTML as a code block
+    return (f'<div class="kpi-card" style="animation-delay:{delay}s">'
+            f'<div class="kpi-stripe" style="background:{gradient}"></div><div class="kpi-label">{label}</div>'
+            f'<div class="kpi-value" role="img" aria-label="{value}">{rolling(value)}</div>'
+            f'<div class="kpi-sub">{sub}</div></div>')
+
+
+def insight(text, icon="💡", title="Key Insight"):
+    st.markdown(f'<div class="insight-box">{icon} <strong>{title}:</strong> {text}</div>', unsafe_allow_html=True)
+
 
 if not DATA_PATH.exists():
     st.error(f"Dataset not found at `{DATA_PATH}`. Please verify the file path.")
@@ -304,151 +150,105 @@ st.sidebar.markdown("## 📊 HR Analytics")
 st.sidebar.caption("Filter the dataset dynamically across all charts and KPIs.")
 depts = sorted(df["dept"].dropna().unique())
 salary_order = [s for s in ["low", "medium", "high"] if s in df["salary"].dropna().unique()]
-
 selected_depts = st.sidebar.multiselect("Department", depts, default=depts)
 selected_salaries = st.sidebar.multiselect("Salary Band", salary_order, default=salary_order)
-
-filtered = df[(df["dept"].isin(selected_depts)) & (df["salary"].isin(selected_salaries))]
+filtered = df[df["dept"].isin(selected_depts) & df["salary"].isin(selected_salaries)]
 
 if filtered.empty:
     st.warning("Selected filters matched 0 employees. Please select at least one department and salary band.")
     st.stop()
 
-pct_shown = (len(filtered) / len(df)) * 100
 st.sidebar.markdown(
-    f'<div class="sidebar-badge">Showing <strong>{len(filtered):,}</strong> of <strong>{len(df):,}</strong> employees ({pct_shown:.1f}%)</div>',
-    unsafe_allow_html=True,
-)
+    f'<div class="sidebar-badge">Showing <strong>{len(filtered):,}</strong> of <strong>{len(df):,}</strong> '
+    f'employees ({len(filtered) / len(df):.1%})</div>', unsafe_allow_html=True)
 
-# ---------- HERO HEADER ----------
-st.markdown(f"""
-<div class="hero-banner">
-  <div>
-    <h1 class="hero-title">Employee Career Survey Analysis</h1>
-    <div class="hero-sub">Interactive HR Analytics — Satisfaction, Workload, Promotions, Salary Trends &amp; Retention Risk</div>
-  </div>
-  <div class="live-pill"><span class="live-dot"></span> Live HR Analytics &bull; {len(filtered):,} Records</div>
-</div>
-""", unsafe_allow_html=True)
+# ---------- HERO ----------
+st.markdown(
+    '<div class="hero-banner"><div><div class="hero-title">Employee Career Survey Analysis</div>'
+    '<div class="hero-sub">Interactive HR Analytics — Satisfaction, Workload, Promotions, Salary Trends &amp; Retention Risk</div></div>'
+    f'<div class="live-pill"><span class="live-dot"></span> Live HR Analytics &bull; {len(filtered):,} Records</div></div>',
+    unsafe_allow_html=True)
 
-# ---------- ANIMATED KPI ROW ----------
-k1, k2, k3, k4, k5 = st.columns(5)
-with k1:
-    st.markdown(kpi_card("Total Employees", f"{len(filtered):,}", "Filtered headcount", "linear-gradient(90deg,#2563eb,#3b82f6)", 0.05), unsafe_allow_html=True)
-with k2:
-    st.markdown(kpi_card("Avg Satisfaction", f"{filtered['satisfaction_level'].mean():.2f}", "Scale: 0.00 – 1.00", "linear-gradient(90deg,#10b981,#34d399)", 0.10), unsafe_allow_html=True)
-with k3:
-    st.markdown(kpi_card("Avg Evaluation", f"{filtered['last_evaluation'].mean():.2f}", "Performance rating", "linear-gradient(90deg,#06b6d4,#0ea5e9)", 0.15), unsafe_allow_html=True)
-with k4:
-    st.markdown(kpi_card("Promotion Rate (5 Yrs)", f"{filtered['promotion_last_5years'].mean() * 100:.2f}%", "Promoted employees", "linear-gradient(90deg,#f59e0b,#fbbf24)", 0.20), unsafe_allow_html=True)
-with k5:
-    st.markdown(kpi_card("Avg Monthly Hours", f"{filtered['average_montly_hours'].mean():.2f}", "Average workload", "linear-gradient(90deg,#ef4444,#f43f5e)", 0.25), unsafe_allow_html=True)
-
-st.write("")
+# ---------- KPI ROW ----------
+cards = [
+    ("Total Employees", f"{len(filtered):,}", "Filtered headcount", "#2563eb"),
+    ("Avg Satisfaction", f"{filtered['satisfaction_level'].mean():.2f}", "Scale: 0.00 – 1.00", "#10b981"),
+    ("Avg Evaluation", f"{filtered['last_evaluation'].mean():.2f}", "Performance rating", "#06b6d4"),
+    ("Promotion Rate (5 Yrs)", f"{filtered['promotion_last_5years'].mean() * 100:.2f}%", "Promoted employees", "#f59e0b"),
+    ("Avg Monthly Hours", f"{filtered['average_montly_hours'].mean():.2f}", "Average workload", "#f43f5e"),
+]
+for i, (col, card) in enumerate(zip(st.columns(5), cards), 1):
+    col.markdown(kpi_card(*card, delay=i * 0.08), unsafe_allow_html=True)
 
 # ---------- TABS ----------
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "🏢 Department Overview",
-    "💰 Salary & Tenure",
-    "⚡ Workload & Burnout",
-    "🔥 Correlation Heatmap",
-    "🎯 Unpromoted Top Performers",
-])
+    "🏢 Department Overview", "💰 Salary & Tenure", "⚡ Workload & Burnout",
+    "🔥 Correlation Heatmap", "🎯 Unpromoted Top Performers"])
 
 with tab1:
-    dept_sat = filtered.groupby("dept", as_index=False)["satisfaction_level"].mean().sort_values("satisfaction_level", ascending=False)
-    best_dept = dept_sat.iloc[0]
-    low_dept = dept_sat.iloc[-1]
-    st.markdown(
-        f'<div class="insight-box">💡 <strong>Key Insight:</strong> Highest satisfaction is in <strong>{best_dept["dept"].title()}</strong> ({best_dept["satisfaction_level"]:.3f}), while <strong>{low_dept["dept"].title()}</strong> is lowest ({low_dept["satisfaction_level"]:.3f}).</div>',
-        unsafe_allow_html=True,
-    )
+    dept_sat = (filtered.groupby("dept", as_index=False)["satisfaction_level"].mean()
+                .sort_values("satisfaction_level", ascending=False))
+    best, low = dept_sat.iloc[0], dept_sat.iloc[-1]
+    insight(f'Highest satisfaction is in <strong>{best["dept"]}</strong> ({best["satisfaction_level"]:.3f}), '
+            f'while <strong>{low["dept"]}</strong> is lowest ({low["satisfaction_level"]:.3f}).')
     c1, c2 = st.columns(2)
     dept_cnt = filtered["dept"].value_counts().reset_index()
     dept_cnt.columns = ["dept", "count"]
-    fig1 = px.bar(dept_cnt, x="dept", y="count", color="count", color_continuous_scale="Blues", title="Employees by Department")
-    fig1.update_layout(coloraxis_showscale=False)
-    c1.plotly_chart(style_fig(fig1), use_container_width=True)
-
-    fig2 = px.bar(dept_sat, x="dept", y="satisfaction_level", color="satisfaction_level", color_continuous_scale="Teal", title="Average Satisfaction by Department")
-    fig2.update_layout(coloraxis_showscale=False)
-    c2.plotly_chart(style_fig(fig2), use_container_width=True)
+    fig = px.bar(dept_cnt, x="dept", y="count", color="count", color_continuous_scale="Blues", title="Employees by Department")
+    fig.update_layout(coloraxis_showscale=False)
+    show(c1, fig)
+    fig = px.bar(dept_sat, x="dept", y="satisfaction_level", color="satisfaction_level",
+                 color_continuous_scale="Teal", title="Average Satisfaction by Department")
+    fig.update_layout(coloraxis_showscale=False)
+    show(c2, fig)
 
 with tab2:
-    sal_top = filtered["salary"].value_counts().idxmax()
-    sal_pct = (filtered["salary"].value_counts().max() / len(filtered)) * 100
-    st.markdown(
-        f'<div class="insight-box">💡 <strong>Key Insight:</strong> The largest salary band is <strong>{sal_top.title()}</strong>, representing <strong>{sal_pct:.1f}%</strong> of the selected workforce.</div>',
-        unsafe_allow_html=True,
-    )
+    shares = filtered["salary"].value_counts(normalize=True)
+    insight(f"The largest salary band is <strong>{shares.idxmax().title()}</strong>, representing "
+            f"<strong>{shares.max():.1%}</strong> of the selected workforce.")
     c1, c2 = st.columns(2)
-    fig3 = px.pie(
-        filtered, names="salary", hole=0.52, title="Employee Distribution by Salary Band",
-        color="salary", color_discrete_map={"low": "#ef4444", "medium": "#f59e0b", "high": "#10b981"},
-    )
-    fig3.update_traces(textposition="inside", textinfo="percent+label")
-    c1.plotly_chart(style_fig(fig3), use_container_width=True)
-
+    fig = px.pie(filtered, names="salary", hole=0.52, title="Employee Distribution by Salary Band",
+                 color="salary", color_discrete_map=SALARY_COLORS)
+    fig.update_traces(textposition="inside", textinfo="percent+label")
+    show(c1, fig)
     tenure = filtered.groupby("time_spend_company", as_index=False)[["satisfaction_level", "last_evaluation"]].mean()
-    fig4 = px.line(
-        tenure, x="time_spend_company", y=["satisfaction_level", "last_evaluation"], markers=True,
-        title="Satisfaction & Evaluation Trend by Tenure",
-        color_discrete_sequence=["#2563eb", "#10b981"],
-    )
-    fig4.update_layout(hovermode="x unified", legend_title_text="Metric")
-    c2.plotly_chart(style_fig(fig4), use_container_width=True)
+    fig = px.line(tenure, x="time_spend_company", y=["satisfaction_level", "last_evaluation"], markers=True,
+                  title="Satisfaction & Evaluation Trend by Tenure", color_discrete_sequence=["#2563eb", "#10b981"])
+    fig.update_layout(hovermode="x unified", legend_title_text="Metric")
+    show(c2, fig)
 
 with tab3:
     proj = filtered.groupby("number_project", as_index=False)[["satisfaction_level", "average_montly_hours"]].mean()
-    peak_proj = proj.loc[proj["satisfaction_level"].idxmax()]
-    st.markdown(
-        f'<div class="insight-box">💡 <strong>Key Insight:</strong> Satisfaction peaks at <strong>{int(peak_proj["number_project"])} projects</strong> ({peak_proj["satisfaction_level"]:.3f} avg score, {peak_proj["average_montly_hours"]:.1f} hrs/month).</div>',
-        unsafe_allow_html=True,
-    )
+    peak = proj.loc[proj["satisfaction_level"].idxmax()]
+    insight(f'Satisfaction peaks at <strong>{int(peak["number_project"])} projects</strong> '
+            f'({peak["satisfaction_level"]:.3f} avg score, {peak["average_montly_hours"]:.1f} hrs/month).')
     c1, c2 = st.columns(2)
-    fig5 = px.bar(
-        proj, x="number_project", y="satisfaction_level",
-        color="satisfaction_level", color_continuous_scale="Sunset",
-        title="Avg Satisfaction by Project Count",
-    )
-    fig5.update_layout(coloraxis_showscale=False)
-    c1.plotly_chart(style_fig(fig5), use_container_width=True)
-
+    fig = px.bar(proj, x="number_project", y="satisfaction_level", color="satisfaction_level",
+                 color_continuous_scale="Sunset", title="Avg Satisfaction by Project Count")
+    fig.update_layout(coloraxis_showscale=False)
+    show(c1, fig)
     sample = filtered.sample(min(2000, len(filtered)), random_state=42)
-    fig6 = px.scatter(
-        sample, x="average_montly_hours", y="satisfaction_level", color="salary", opacity=0.6,
-        color_discrete_map={"low": "#ef4444", "medium": "#f59e0b", "high": "#10b981"},
-        title="Monthly Hours vs Satisfaction (2,000 Sample)",
-    )
-    c2.plotly_chart(style_fig(fig6), use_container_width=True)
+    fig = px.scatter(sample, x="average_montly_hours", y="satisfaction_level", color="salary", opacity=0.6,
+                     color_discrete_map=SALARY_COLORS, title="Monthly Hours vs Satisfaction (Sample)",
+                     render_mode="svg")
+    show(c2, fig)
 
 with tab4:
-    st.markdown(
-        '<div class="insight-box">💡 <strong>Key Insight:</strong> Darker blue and red cells highlight the strongest positive and negative relationships across performance, workload, and promotions.</div>',
-        unsafe_allow_html=True,
-    )
-    corr_cols = [
-        "satisfaction_level", "last_evaluation", "number_project",
-        "average_montly_hours", "time_spend_company", "Work_accident", "promotion_last_5years",
-    ]
-    corr = filtered[corr_cols].corr().round(2)
-    fig7 = px.imshow(corr, text_auto=True, color_continuous_scale="RdBu_r", zmin=-1, zmax=1, title="Feature Correlation Heatmap")
-    st.plotly_chart(style_fig(fig7, height=480), use_container_width=True)
+    insight("Darker blue cells show stronger negative relationships and darker red cells stronger positive ones.")
+    corr_cols = ["satisfaction_level", "last_evaluation", "number_project", "average_montly_hours",
+                 "time_spend_company", "Work_accident", "promotion_last_5years"]
+    fig = px.imshow(filtered[corr_cols].corr().round(2), text_auto=True, color_continuous_scale="RdBu_r",
+                    zmin=-1, zmax=1, title="Feature Correlation Heatmap")
+    show(st, fig, height=480)
 
 with tab5:
     watch = filtered[
-        (filtered["last_evaluation"] >= 0.85) &
-        (filtered["time_spend_company"] >= 3) &
-        (filtered["promotion_last_5years"] == 0)
+        (filtered["last_evaluation"] >= 0.85)
+        & (filtered["time_spend_company"] >= 3)
+        & (filtered["promotion_last_5years"] == 0)
     ].sort_values(["last_evaluation", "satisfaction_level"], ascending=[False, True])
-    st.markdown(
-        f'<div class="insight-box">🎯 <strong>Retention Alert:</strong> Found <strong>{len(watch):,}</strong> high-performing employees (evaluation &ge; 0.85, tenure &ge; 3 yrs) with zero promotions in the last 5 years.</div>',
-        unsafe_allow_html=True,
-    )
+    insight(f"Found <strong>{len(watch):,}</strong> high-performing employees (evaluation &ge; 0.85, tenure &ge; 3 yrs) "
+            "with no promotion in the last 5 years.", icon="🎯", title="Retention Alert")
     st.dataframe(watch.head(50), use_container_width=True)
-    st.download_button(
-        "⬇ Download Watchlist CSV",
-        data=watch.to_csv(index=False).encode("utf-8"),
-        file_name="unpromoted_top_performers.csv",
-        mime="text/csv",
-    )
+    st.download_button("⬇ Download Watchlist CSV", data=watch.to_csv(index=False).encode("utf-8"),
+                       file_name="unpromoted_top_performers.csv", mime="text/csv")
