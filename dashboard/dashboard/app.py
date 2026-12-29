@@ -89,11 +89,56 @@ div[data-testid="stDownloadButton"] button:hover { transform:translateY(-3px) sc
   div[data-testid="stTabs"] button[role="tab"] { padding:6px 12px !important; font-size:.78rem !important; }
 }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+/* ===== 3D neon dark theme (overrides) ===== */
+:root { color-scheme:dark; }
+.stApp { background:linear-gradient(160deg,#050816,#0b1120) !important; animation:none; color:#f8fafc !important; }
+.stApp::before, .stApp::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:0; }
+.stApp::before { background-image:linear-gradient(rgba(0,245,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,.06) 1px,transparent 1px);
+  background-size:44px 44px; animation:gridmove 8s linear infinite; }
+.stApp::after { background:radial-gradient(circle at 15% 20%,rgba(0,245,255,.16),transparent 28%),radial-gradient(circle at 85% 30%,rgba(139,92,246,.2),transparent 30%),
+  radial-gradient(circle at 55% 90%,rgba(236,72,153,.14),transparent 30%); animation:drift 14s ease-in-out infinite alternate; }
+@keyframes gridmove { to { background-position:44px 44px; } }
+@keyframes drift { to { transform:translate(5%,-4%) scale(1.12); } }
+header[data-testid="stHeader"] { background:transparent !important; }
+.block-container { position:relative; z-index:1; }
+.stApp p, .stApp label, .stApp label *, div[data-testid="stCaptionContainer"] * { color:#cbd5e1 !important; }
+
+.hero-banner, .kpi-card, div[data-testid="stPlotlyChart"], .insight-box, div[data-testid="stDataFrame"] {
+  background:rgba(15,23,42,.66) !important; border:1px solid rgba(148,163,184,.22); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  box-shadow:0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08); }
+.hero-banner { border:2px solid transparent; background:linear-gradient(#0b1328,#0b1328) padding-box,
+  linear-gradient(90deg,#00f5ff,#8b5cf6,#ec4899,#00f5ff) border-box !important; background-size:300% 100% !important; animation:flow 6s linear infinite, fadeUp .7s ease backwards; }
+.hero-title { background:linear-gradient(90deg,#fff,#00f5ff); -webkit-background-clip:text; background-clip:text; color:transparent !important; }
+.hero-sub { color:#cbd5e1 !important; }
+.live-pill, .live-pill * { color:#f8fafc !important; }
+.live-pill { border-color:#34d399; box-shadow:0 0 18px rgba(52,211,153,.45); text-transform:uppercase; }
+
+.kpi-card:hover { transform:perspective(900px) translateY(-8px) rotateX(4deg); box-shadow:0 24px 44px rgba(0,0,0,.55), 0 0 26px rgba(0,245,255,.28); }
+.kpi-stripe { box-shadow:0 0 16px 2px currentColor; }
+.kpi-label, .kpi-sub { color:#cbd5e1 !important; }
+.kpi-value, .kpi-value b { color:#f8fafc !important; }
+
+section[data-testid="stSidebar"] { background:rgba(8,13,30,.82) !important; backdrop-filter:blur(18px); border-right:1px solid rgba(0,245,255,.22); }
+section[data-testid="stSidebar"] span[data-baseweb="tag"] { background:linear-gradient(135deg,#155e75,#5b21b6) !important; box-shadow:0 0 10px rgba(0,245,255,.45); }
+div[data-baseweb="popover"] ul { background:#0b1120 !important; }
+div[data-baseweb="popover"] li { color:#f8fafc !important; }
+div[data-testid="stTabs"] button[role="tab"] { background:rgba(15,23,42,.8) !important; color:#cbd5e1 !important; border-color:rgba(148,163,184,.3) !important; }
+div[data-testid="stTabs"] button[role="tab"]:hover { border-color:#00f5ff !important; box-shadow:0 0 14px rgba(0,245,255,.35); }
+div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { background:linear-gradient(135deg,#0e7490,#7c3aed) !important; box-shadow:0 0 20px rgba(0,245,255,.45); }
+.insight-box { color:#f8fafc !important; border-left:4px solid #00f5ff; box-shadow:-6px 0 18px -4px rgba(0,245,255,.55); }
+div[data-testid="stPlotlyChart"]:hover { box-shadow:0 22px 44px rgba(0,0,0,.55), 0 0 24px rgba(139,92,246,.35); }
+
+@media (max-width:768px) {
+  div[data-testid="stHorizontalBlock"] { flex-wrap:wrap; }
+  div[data-testid="stColumn"] { min-width:100% !important; }
+  .hero-banner, .kpi-card, div[data-testid="stPlotlyChart"] { backdrop-filter:blur(8px); }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } .kpi-card:hover { transform:none; } }
 </style>
 """, unsafe_allow_html=True)
 
 DATA_PATH = Path("data/processed/cleaned_employee_survey.csv")
-SALARY_COLORS = {"low": "#ef4444", "medium": "#f59e0b", "high": "#10b981"}
+SALARY_COLORS = {"low": "#fb7185", "medium": "#a78bfa", "high": "#34d399"}
 
 
 @st.cache_data
@@ -105,15 +150,20 @@ def load_data() -> pd.DataFrame:
 
 def style_fig(fig, height=390):
     fig.update_layout(
-        template="plotly_white", height=height, margin=dict(l=20, r=20, t=54, b=24),
-        font=dict(family="Segoe UI, Roboto, sans-serif", color="#1e293b", size=12),
-        title=dict(font=dict(size=15, color="#0f172a"), x=0.01),
-        paper_bgcolor="#ffffff", plot_bgcolor="#ffffff",
-        hoverlabel=dict(bgcolor="#0f172a", font_color="#ffffff", bordercolor="#2563eb"),
+        template="plotly_dark", height=height, margin=dict(l=20, r=20, t=54, b=24),
+        font=dict(family="Segoe UI, Roboto, sans-serif", color="#cbd5e1", size=12),
+        title=dict(font=dict(size=15, color="#f8fafc"), x=0.01),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        hoverlabel=dict(bgcolor="#0b1120", font_color="#f8fafc", bordercolor="#00f5ff"),
         transition=dict(duration=500, easing="cubic-in-out"),
     )
-    fig.update_xaxes(showgrid=False, linecolor="#e2e8f0")
-    fig.update_yaxes(gridcolor="#f1f5f9", linecolor="#e2e8f0")
+    grid = dict(gridcolor="rgba(148,163,184,.18)", griddash="dash", linecolor="rgba(148,163,184,.3)")
+    fig.update_xaxes(**grid)
+    fig.update_yaxes(**grid)
+    try:
+        fig.update_layout(barcornerradius=8)  # needs plotly 5.19+
+    except ValueError:
+        pass
     return fig
 
 
@@ -130,7 +180,7 @@ def rolling(value: str) -> str:
 def kpi_card(label, value, sub, gradient, delay) -> str:
     # One line, so Markdown never treats indented HTML as a code block
     return (f'<div class="kpi-card" style="animation-delay:{delay}s">'
-            f'<div class="kpi-stripe" style="background:{gradient}"></div><div class="kpi-label">{label}</div>'
+            f'<div class="kpi-stripe" style="background:{gradient};color:{gradient}"></div><div class="kpi-label">{label}</div>'
             f'<div class="kpi-value" role="img" aria-label="{value}">{rolling(value)}</div>'
             f'<div class="kpi-sub">{sub}</div></div>')
 
@@ -171,11 +221,11 @@ st.markdown(
 
 # ---------- KPI ROW ----------
 cards = [
-    ("Total Employees", f"{len(filtered):,}", "Filtered headcount", "#2563eb"),
-    ("Avg Satisfaction", f"{filtered['satisfaction_level'].mean():.2f}", "Scale: 0.00 – 1.00", "#10b981"),
-    ("Avg Evaluation", f"{filtered['last_evaluation'].mean():.2f}", "Performance rating", "#06b6d4"),
+    ("Total Employees", f"{len(filtered):,}", "Filtered headcount", "#00f5ff"),
+    ("Avg Satisfaction", f"{filtered['satisfaction_level'].mean():.2f}", "Scale: 0.00 – 1.00", "#34d399"),
+    ("Avg Evaluation", f"{filtered['last_evaluation'].mean():.2f}", "Performance rating", "#8b5cf6"),
     ("Promotion Rate (5 Yrs)", f"{filtered['promotion_last_5years'].mean() * 100:.2f}%", "Promoted employees", "#f59e0b"),
-    ("Avg Monthly Hours", f"{filtered['average_montly_hours'].mean():.2f}", "Average workload", "#f43f5e"),
+    ("Avg Monthly Hours", f"{filtered['average_montly_hours'].mean():.2f}", "Average workload", "#ec4899"),
 ]
 for i, (col, card) in enumerate(zip(st.columns(5), cards), 1):
     col.markdown(kpi_card(*card, delay=i * 0.08), unsafe_allow_html=True)
@@ -194,11 +244,11 @@ with tab1:
     c1, c2 = st.columns(2)
     dept_cnt = filtered["dept"].value_counts().reset_index()
     dept_cnt.columns = ["dept", "count"]
-    fig = px.bar(dept_cnt, x="dept", y="count", color="count", color_continuous_scale="Blues", title="Employees by Department")
+    fig = px.bar(dept_cnt, x="dept", y="count", color="count", color_continuous_scale=["#0891b2", "#00f5ff"], title="Employees by Department")
     fig.update_layout(coloraxis_showscale=False)
     show(c1, fig)
     fig = px.bar(dept_sat, x="dept", y="satisfaction_level", color="satisfaction_level",
-                 color_continuous_scale="Teal", title="Average Satisfaction by Department")
+                 color_continuous_scale=["#6d28d9", "#a78bfa"], title="Average Satisfaction by Department")
     fig.update_layout(coloraxis_showscale=False)
     show(c2, fig)
 
@@ -213,7 +263,7 @@ with tab2:
     show(c1, fig)
     tenure = filtered.groupby("time_spend_company", as_index=False)[["satisfaction_level", "last_evaluation"]].mean()
     fig = px.line(tenure, x="time_spend_company", y=["satisfaction_level", "last_evaluation"], markers=True,
-                  title="Satisfaction & Evaluation Trend by Tenure", color_discrete_sequence=["#2563eb", "#10b981"])
+                  title="Satisfaction & Evaluation Trend by Tenure", color_discrete_sequence=["#00f5ff", "#34d399"])
     fig.update_layout(hovermode="x unified", legend_title_text="Metric")
     show(c2, fig)
 
@@ -224,7 +274,7 @@ with tab3:
             f'({peak["satisfaction_level"]:.3f} avg score, {peak["average_montly_hours"]:.1f} hrs/month).')
     c1, c2 = st.columns(2)
     fig = px.bar(proj, x="number_project", y="satisfaction_level", color="satisfaction_level",
-                 color_continuous_scale="Sunset", title="Avg Satisfaction by Project Count")
+                 color_continuous_scale=["#ec4899", "#8b5cf6", "#00f5ff"], title="Avg Satisfaction by Project Count")
     fig.update_layout(coloraxis_showscale=False)
     show(c1, fig)
     sample = filtered.sample(min(2000, len(filtered)), random_state=42)
