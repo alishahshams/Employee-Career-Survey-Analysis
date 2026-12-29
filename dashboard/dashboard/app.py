@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 st.set_page_config(page_title="Employee Career Survey Analysis", page_icon="📊",
@@ -134,6 +135,25 @@ div[data-testid="stPlotlyChart"]:hover { box-shadow:0 22px 44px rgba(0,0,0,.55),
   .hero-banner, .kpi-card, div[data-testid="stPlotlyChart"] { backdrop-filter:blur(8px); }
 }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } .kpi-card:hover { transform:none; } }
+/* ===== Sidebar, tabs and chart fit (current Streamlit markup) ===== */
+section[data-testid="stSidebar"] { background:linear-gradient(180deg,#070c1d,#0d1430) !important; }
+section[data-testid="stSidebar"] h2 { font-size:1.35rem; padding-bottom:10px; border-bottom:2px solid; border-image:linear-gradient(90deg,#00f5ff,#8b5cf6,transparent) 1; }
+section[data-testid="stSidebar"] div[data-testid="stMultiSelect"] { background:rgba(148,163,184,.07); border:1px solid rgba(148,163,184,.18); border-radius:14px; padding:12px; }
+section[data-testid="stSidebar"] div[data-testid="stWidgetLabel"] p { text-transform:uppercase; font-size:.72rem; font-weight:700; color:#67e8f9 !important; }
+div[data-testid="stMultiSelect"] div[role="group"][data-rac], div[data-testid="stMultiSelect"] div[data-baseweb="select"] > div {
+  background:#0a1022 !important; border:1px solid rgba(103,232,249,.25) !important; border-radius:10px !important; }
+div[data-testid="stMultiSelect"] div[role="group"], div[data-testid="stMultiSelectTagsContainer"] { max-height:none !important; height:auto !important; }
+section[data-testid="stSidebar"] span[data-tag], section[data-testid="stSidebar"] span[data-baseweb="tag"] {
+  background:rgba(34,211,238,.1) !important; border:1px solid rgba(34,211,238,.45) !important; border-radius:999px !important; box-shadow:none; }
+div[data-testid="stMultiSelect"] input { color:#f8fafc !important; }
+div[role="listbox"] { background:#0b1120 !important; } div[role="option"], div[role="option"] * { color:#f8fafc !important; }
+div[data-testid="stTab"] { background:rgba(15,23,42,.8); border:1px solid rgba(148,163,184,.3); border-radius:999px; padding:6px 16px; margin-right:6px; height:auto; transition:all .25s; }
+div[data-testid="stTab"]:hover { border-color:#00f5ff; transform:translateY(-3px); }
+div[data-testid="stTab"][aria-selected="true"] { background:linear-gradient(135deg,#0e7490,#7c3aed); box-shadow:0 0 20px rgba(0,245,255,.45); }
+div[data-testid="stTab"] p { color:#f8fafc !important; font-weight:600; }
+.react-aria-SelectionIndicator { display:none !important; }
+div[data-testid="stPlotlyChart"] { padding:0 !important; }
+iframe[title="st.iframe"], div[data-testid="stIFrame"] iframe, iframe[data-testid="stIFrame"] { border:1px solid rgba(103,232,249,.25) !important; border-radius:16px; background:#0c1327; box-shadow:0 18px 40px rgba(0,0,0,.45); }
 </style>
 """, unsafe_allow_html=True)
 
@@ -169,6 +189,63 @@ def style_fig(fig, height=390):
 
 def show(column, fig, height=390):
     column.plotly_chart(style_fig(fig, height), use_container_width=True, theme=None)
+
+
+def show_3d(column, fig, grow=False):
+    """3D chart that slowly swings on its own; drag to rotate, hover for values."""
+    fig.update_layout(
+        template="plotly_dark", height=470, margin=dict(l=0, r=0, t=50, b=0),
+        paper_bgcolor="#0c1327", font=dict(color="#cbd5e1"), title_font=dict(color="#f8fafc", size=15), title_x=0.03,
+        hoverlabel=dict(bgcolor="#0b1120", font_color="#f8fafc", bordercolor="#00f5ff"), showlegend=True,
+        legend=dict(orientation="h", y=0.02),
+    )
+    script = """
+    var g = document.getElementById('{plot_id}');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var t = 0, busy = false, full = GROW ? g.data.map(function (d) { return Array.from(d.z); }) : [];
+      var grow = GROW, k = grow ? 0 : 1;
+      g.addEventListener('mouseenter', function () { busy = true; });
+      g.addEventListener('mouseleave', function () { busy = false; });
+      g.addEventListener('touchstart', function () { busy = true; });
+      setInterval(function () {
+        if (!g.offsetWidth) return;
+        if (k < 1) {
+          k = Math.min(1, k + 0.04);
+          var e = 1 - Math.pow(1 - k, 3);
+          Plotly.restyle(g, {z: full.map(function (z) { return z.map(function (v) { return v * e; }); })});
+        }
+        if (busy) return;
+        t += 0.015;
+        var a = -2.2 + Math.sin(t) * 0.55;
+        Plotly.relayout(g, {'scene.camera.eye': {x: 2.2 * Math.cos(a), y: 2.2 * Math.sin(a), z: 0.9}});
+      }, 60);
+    }
+    """.replace("GROW", "true" if grow else "false")
+    html = fig.to_html(include_plotlyjs="cdn", post_script=script, config={"displaylogo": False, "responsive": True})
+    html = "<style>body{margin:0;background:#0c1327}</style>" + html
+    with column:
+        if hasattr(st, "iframe"):
+            st.iframe(html, height=480)
+        else:
+            st.components.v1.html(html, height=480)
+
+
+def bars_3d(data):
+    """Solid 3D columns: average satisfaction for each project count."""
+    colors = ["#818cf8", "#00f5ff", "#22d3ee", "#34d399", "#a78bfa", "#ec4899", "#fb7185"]
+    fig = go.Figure()
+    for i, row in enumerate(data.itertuples()):
+        x, v = row.number_project, row.satisfaction_level
+        x0, x1 = x - 0.32, x + 0.32
+        fig.add_trace(go.Mesh3d(
+            x=[x0, x1, x1, x0, x0, x1, x1, x0], y=[0, 0, 1, 1, 0, 0, 1, 1], z=[0, 0, 0, 0, v, v, v, v],
+            alphahull=0, color=colors[i % len(colors)], flatshading=True, name=f"{x} projects",
+            hovertemplate=f"{x} projects<br>Satisfaction {v:.2f}<br>{row.average_montly_hours:.0f} hrs/month<extra></extra>",
+        ))
+    fig.update_layout(title="Avg Satisfaction by Project Count (3D)", scene=dict(
+        xaxis_title="Projects", yaxis=dict(visible=False), zaxis=dict(title="Satisfaction", range=[0, 1]),
+        aspectratio=dict(x=1.5, y=0.45, z=0.9)))
+    return fig
 
 
 def rolling(value: str) -> str:
@@ -273,15 +350,15 @@ with tab3:
     insight(f'Satisfaction peaks at <strong>{int(peak["number_project"])} projects</strong> '
             f'({peak["satisfaction_level"]:.3f} avg score, {peak["average_montly_hours"]:.1f} hrs/month).')
     c1, c2 = st.columns(2)
-    fig = px.bar(proj, x="number_project", y="satisfaction_level", color="satisfaction_level",
-                 color_continuous_scale=["#ec4899", "#8b5cf6", "#00f5ff"], title="Avg Satisfaction by Project Count")
-    fig.update_layout(coloraxis_showscale=False)
-    show(c1, fig)
-    sample = filtered.sample(min(2000, len(filtered)), random_state=42)
-    fig = px.scatter(sample, x="average_montly_hours", y="satisfaction_level", color="salary", opacity=0.6,
-                     color_discrete_map=SALARY_COLORS, title="Monthly Hours vs Satisfaction (Sample)",
-                     render_mode="svg")
-    show(c2, fig)
+    show_3d(c1, bars_3d(proj), grow=True)
+    sample = filtered.sample(min(1500, len(filtered)), random_state=42)
+    fig = px.scatter_3d(sample, x="average_montly_hours", y="number_project", z="satisfaction_level",
+                        color="salary", color_discrete_map=SALARY_COLORS, category_orders={"salary": salary_order},
+                        opacity=0.75, title="Hours, Projects and Satisfaction (3D Sample)",
+                        labels={"average_montly_hours": "Monthly hours", "number_project": "Projects",
+                                "satisfaction_level": "Satisfaction"})
+    fig.update_traces(marker=dict(size=3.5))
+    show_3d(c2, fig)
 
 with tab4:
     insight("Darker blue cells show stronger negative relationships and darker red cells stronger positive ones.")
